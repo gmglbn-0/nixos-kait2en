@@ -1,77 +1,58 @@
 { pkgs, lib, ... }:
 
 let
-  extractT2Firmware = pkgs.writeShellApplication {
-    name = "extract-t2-firmware";
-    runtimeInputs = [ pkgs.coreutils pkgs.findutils ];
-    text = builtins.readFile ../pkgs/tools/extract-t2-firmware.sh;
-  };
-  # installation instructions on the live desktop
+  # Installation instructions placed on the live desktop and in /home/nixos
   t2InstallGuide = pkgs.writeText "T2-Mac-Installation-Guide.txt" ''
     ====================================================================
-      Apple T2 Mac NixOS Installation Guide (MacBook Pro / Air / Mac mini)
+      Apple T2 Mac NixOS Installation Guide (2018-2020 T2 Models)
     ====================================================================
 
-    This Live ISO includes full support for Apple T2 hardware:
-    - Internal Keyboard & Force Touch Trackpad (t2bce / precision trackpad)
-    - Internal NVMe SSD & Apple Security Chip
-    - Touch Bar display & touch input (t2bdrm / t2touchbar)
-    - Hybrid Graphics Power Management (Intel UHD 630 + AMD Radeon Pro D3cold)
-    - Studio-grade calibrated speaker DSP profiles (PipeWire / WirePlumber)
+    This Live ISO includes support for Apple T2 hardware:
+    - Internal Keyboard, Touchpad & Force Touch Haptics (t2bce_stack / t2_precision_trackpad / t2hid)
+    - Internal NVMe SSD, SMC Telemetry & Apple T2 Security Chip (t2smc)
+    - Touch Bar display, backlight & input (t2bdrm / t2touchbar_bl / t2touchbar_kbd / tiny-dfr)
+    - Hybrid Graphics Runtime Power Management (Intel iGPU + AMD Radeon Pro D3cold)
+    - Calibrated Speaker DSP Profiles (PipeWire / WirePlumber + ALSA UCM2)
 
     --------------------------------------------------------------------
-    1. Wi-Fi & Bluetooth Firmware (Broadcom BCM4364)
+    1. Network & Broadcom Wi-Fi / Bluetooth Firmware
     --------------------------------------------------------------------
-    Apple T2 Wi-Fi and Bluetooth require proprietary Broadcom firmware.
-    Because macOS partitions use APFS (often encrypted with FileVault),
-    mounting them via standard Linux 'mount' is not supported.
+    Broadcom Wi-Fi and Bluetooth firmware is pre-baked into this Live ISO,
+    so Wi-Fi works out of the box without manual extraction.
 
-    Choose one of the following methods to supply the firmware:
+    Fallback options if you are installing offline or need local blobs:
+    A) USB Tethering / USB-Ethernet:
+       Connect a smartphone via USB and enable "USB Tethering", or use a
+       USB-C Ethernet adapter for immediate internet access.
 
-    A) Prepare beforehand in macOS (Recommended, works with FileVault):
-       Before booting Linux, open Terminal in macOS and copy firmware
-       to your FAT32 USB drive or the EFI system partition:
-           mkdir -p /Volumes/EFI/apple-firmware
-           cp -r /usr/share/firmware/wifi /Volumes/EFI/apple-firmware/
-           cp -r /usr/share/firmware/bluetooth /Volumes/EFI/apple-firmware/
-       Then in NixOS:
-           sudo extract-t2-firmware /lib/firmware/brcm /boot/EFI/apple-firmware
-           sudo modprobe -r brcmfmac && sudo modprobe brcmfmac
-
-    B) Phone USB Tethering / USB-Ethernet:
-       Connect your smartphone with a USB cable and enable "USB Tethering"
-       in settings for instant internet access during installation.
-
-    C) Unencrypted APFS partition with apfs-fuse:
-       If FileVault is disabled on your macOS container:
+    B) Extract firmware from an unencrypted APFS macOS partition or USB copy
+       for offline NixOS configuration (`hardware.apple-t2.firmware.path`):
            sudo mkdir -p /mnt/macos
            sudo apfs-fuse -o allow_other /dev/nvme0n1p2 /mnt/macos
-           sudo extract-t2-firmware /lib/firmware/brcm /mnt/macos
-           sudo modprobe -r brcmfmac && sudo modprobe brcmfmac
+           extract-t2-firmware /mnt/etc/nixos/firmware /mnt/macos
+       (Or extract from pre-copied `/usr/share/firmware/{wifi,bluetooth}` on USB.)
 
     --------------------------------------------------------------------
     2. Installation Method
     --------------------------------------------------------------------
     A) Graphical Installation with Calamares (Full ISO):
        Click the "Install NixOS" icon on your desktop to launch Calamares.
-       Follow the step-by-step wizard to partition your drive and set up your
-       user account.
+       Follow the wizard to partition your drive and configure your user.
 
     B) Manual / Terminal Installation (Minimal or Full ISO):
-       Format your drive, generate config, and install manually:
+       Partition your disk, generate config, and install manually:
            sudo parted /dev/nvme0n1 ...
            sudo nixos-generate-config --root /mnt
            nano /mnt/etc/nixos/configuration.nix
            sudo nixos-install
 
     --------------------------------------------------------------------
-    3. Enabling Apple T2 Hardware Support in your Configuration
+    3. Enabling Apple T2 Support in Your Installed System
     --------------------------------------------------------------------
-    The complete nixos-kait2en flake is embedded directly on this ISO at:
+    The nixos-kait2en repository is embedded directly on this ISO at:
         /etc/nixos-kait2en
 
-    To enable full T2 support on your installed system, add the module to
-    your /etc/nixos/configuration.nix:
+    For non-flake /etc/nixos/configuration.nix:
 
         imports = [
           ./hardware-configuration.nix
@@ -80,28 +61,40 @@ let
 
         hardware.apple-t2 = {
           enable = true;
-          graphics.mode = "hybrid"; # Intel primary + AMD D3cold sleep
-          dsp.model = "16_1";       # MacBookPro16,1 audio DSP profile
-          touchbar.enable = true;
+          # Use a specific DMI model (e.g. "MacBookPro16,1", "MacBookAir9,1",
+          # "Macmini8,1", "iMac20,1") for model-scoped defaults, or "auto":
+          model = "auto";
         };
+
+    For Flake configurations (/etc/nixos/flake.nix), add input:
+        kait2en.url = "github:gmglbn-0/nixos-kait2en";
+    (or locally: kait2en.url = "path:/etc/nixos-kait2en";)
+    and include `kait2en.nixosModules.default` in your NixOS modules.
+
+    If you extracted firmware locally above, add:
+        hardware.apple-t2.firmware.path = ./firmware;
+    Otherwise, tested firmware is fetched cleanly by Nix at build time.
 
     ====================================================================
   '';
-in {
+in
+{
   hardware.apple-t2 = {
     enable = true;
-    # build liveCD with patched kernel
-    kernelPatches.enable = lib.mkDefault false;
+    # Build Live ISOs with KaiT2en kernel patches (AMDGPU GMUX PM & Wi-Fi/BT fixes)
+    kernelPatches.enable = lib.mkDefault true;
+    # Disable Touch ID on Live ISOs so sudo/installer prompts never wait on SEP
+    touchid.enable = lib.mkDefault false;
   };
 
   # zfs is broken on 7.3 at moment of writing this
   boot.supportedFilesystems.zfs = lib.mkForce false;
 
-  # put the nixos-kait2en repo into ISO so it can be used instantly
-  environment.etc."nixos-kait2en".source = ../.;
+  # Bundle the nixos-kait2en repository onto the ISO for immediate use
+  environment.etc."nixos-kait2en".source = lib.cleanSource ../.;
 
   environment.systemPackages = [
-    extractT2Firmware
+    pkgs.extract-t2-firmware
     pkgs.apfs-fuse
     pkgs.git
     pkgs.pciutils
@@ -113,7 +106,7 @@ in {
   # getty login message helper for minimal console & TTYs
   services.getty.helpLine = ''
     Apple T2 Mac NixOS Live Installer:
-    - Wi-Fi firmware helper: sudo extract-t2-firmware /lib/firmware/brcm <macOS_mountpoint>
+    - Offline firmware extraction: extract-t2-firmware <out_dir> <macOS_mountpoint>
     - Installation guide: cat ~/T2-Mac-Installation-Guide.txt
   '';
 

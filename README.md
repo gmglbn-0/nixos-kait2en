@@ -6,47 +6,49 @@
 
 Comprehensive NixOS hardware support flake for **all Apple T2 Macs (2018–2020)** powered by the [KaiT2en](https://github.com/kaiT2en/KaiT2en-Fedora) modular driver stack, hybrid graphics runtime power management, universal Touch Bar support, and calibrated speaker DSP.
 
-Works out of the box on **MacBook Pro (13", 15", 16")**, **MacBook Air**, **Mac mini**, **Mac Pro**, and **iMac Pro**.
+Works out of the box on **MacBook Pro (13", 15", 16")**, **MacBook Air**, **Mac mini**, **Mac Pro**, **iMac Pro**, and **iMac (2020)**.
 
 ---
 
 ## Supported Devices
 
-| Model | Codename | GPU Type | Audio / DSP | Touch Bar |
-| :--- | :--- | :--- | :--- | :--- |
-| **MacBook Pro 16" (2019)** | `MacBookPro16,1`, `16,4` | Hybrid (Intel UHD 630 + AMD Radeon Pro 5300M/5500M/5600M) | Calibrated DSP | Supported (`tiny-dfr`) |
-| **MacBook Pro 15" (2018–2019)** | `MacBookPro15,1`, `15,3` | Hybrid (Intel UHD 630 + AMD Radeon Pro) | Calibrated DSP | Supported (`tiny-dfr`) |
-| **MacBook Pro 13" (2018–2020)** | `MacBookPro15,2`, `15,4`, `16,2`, `16,3` | Integrated (Intel Iris Plus) | Calibrated DSP | Supported (`tiny-dfr`) |
-| **MacBook Air (2018–2020)** | `MacBookAir8,1`, `8,2`, `9,1` | Integrated (Intel UHD / Iris Plus) | Calibrated DSP | N/A (physical function keys) |
-| **Mac mini (2018)** | `Macmini8,1` | Integrated (Intel UHD 630) | Standard PCM | N/A |
-| **Mac Pro (2019)** | `MacPro7,1` | Discrete PCIe AMD GPU | Standard PCM | N/A |
-| **iMac Pro (2017)** | `iMacPro1,1` | Discrete AMD Radeon Pro Vega | Standard PCM | N/A |
+| Model | Codename | GPU Type | Audio / DSP | Touch Bar | Touch ID |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **MacBook Pro 16" (2019)** | `MacBookPro16,1`, `16,4` | Hybrid (Intel UHD 630 + AMD Radeon Pro 5300M/5500M/5600M) | Calibrated DSP | Supported (`tiny-dfr`) | Yes |
+| **MacBook Pro 15" (2018–2019)** | `MacBookPro15,1`, `15,3` | Hybrid (Intel UHD 630 + AMD Radeon Pro) | Calibrated DSP | Supported (`tiny-dfr`) | Yes |
+| **MacBook Pro 13" (2018–2020)** | `MacBookPro15,2`, `15,4`, `16,2`, `16,3` | Integrated (Intel Iris Plus) | Calibrated DSP | Supported (`tiny-dfr`) | Yes |
+| **MacBook Air (2018–2020)** | `MacBookAir8,1`, `8,2`, `9,1` | Integrated (Intel UHD / Iris Plus) | Calibrated DSP | N/A (function keys) | Yes |
+| **Mac mini (2018)** | `Macmini8,1` | Integrated (Intel UHD 630) | Standard PCM (ALSA UCM2) | N/A | No |
+| **Mac Pro (2019)** | `MacPro7,1` | Discrete PCIe AMD GPU | Standard PCM (ALSA UCM2) | N/A | No |
+| **iMac Pro (2017)** | `iMacPro1,1` | Discrete AMD Radeon Pro Vega | Calibrated DSP (`imacpro1_1`) | N/A | No |
+| **iMac 27" 5K (2020)** | `iMac20,1`, `20,2` | Discrete AMD Radeon Pro | Calibrated DSP (`imac20_1`) / PCM (`20,2`) | N/A | No |
 
 ---
 
 ## Features
 
+- **Model-Scoped Hardware Profiles**:
+  - Set `hardware.apple-t2.model` (e.g. `"MacBookPro16,1"`, `"MacBookAir9,1"`, `"Macmini8,1"`, `"iMac20,1"`) to automatically scope defaults for `graphics.mode`, `touchbar.enable`, `touchid.enable`, `battery.enable`, `dsp.enable`, and `dsp.model`.
+  - Keep `hardware.apple-t2.model = "auto"` (the default) for portable configs or Live ISOs using runtime DMI detection and service guards.
 - **Automated Wi-Fi & Bluetooth Firmware**:
-  - Broadcom BCM4364 / BCM4355 firmware blobs are **automatically fetched and installed** out of the box via verified GitHub releases (`RNGDesign/t2-apple-fw`).
-  - Pre-baked into the live ISOs — Wi-Fi works immediately on first boot.
-  - Option to override with local macOS-extracted firmware if working completely offline.
-- **Universal Calibrated Speaker DSP (PipeWire / WirePlumber)**:
-  - **Automatic model detection**: reads `/sys/class/dmi/id/product_name` at boot and selects the exact calibrated profile from `models.json`.
-  - Multi-band crossovers, Biquad EQs, `lsp-plugins` limiters (speaker protection against blowout), and `bankstown` virtual bass.
-  - Studio sound quality matching macOS audio processing.
-- **Universal Touch Bar Support**:
-  - `t2bdrm` & `t2touchbar` DRM drivers.
-  - Pre-patched `tiny-dfr` daemon supporting Intel, AMD dGPU, and GMUX backlight synchronization without crashing.
-  - Dynamic Touch ID prompt animations on Touch Bar.
+  - Broadcom BCM4364 / BCM4355 / BCM4377 firmware blobs are **automatically fetched and installed** out of the box via pinned GitHub releases (`RNGDesign/t2-apple-fw`), with Redistributable Firmware enabled by default for Intel/AMD GPUs.
+  - Pre-baked into the Live ISOs — Wi-Fi works immediately on first boot.
+  - Offline extraction tool (`extract-t2-firmware`) supports macOS partitions with BCM4364, BCM4355, and BCM4377 blobs via `hardware.apple-t2.firmware.path`.
+- **Calibrated Speaker DSP & ALSA UCM2 (PipeWire / WirePlumber)**:
+  - **Automatic model detection**: resolves `/sys/class/dmi/id/product_name` against `models.json` at boot and exports `ALSA_CONFIG_UCM2` with upstream `alsa-ucm-conf` merged alongside `AppleT2` profiles.
+  - Multi-band crossovers, Biquad EQs, `lsp-plugins` limiters (speaker protection against blowout), and `bankstown-lv2` virtual bass.
+- **Universal Touch Bar Support (`tiny-dfr`)**:
+  - `t2bdrm`, `t2hid`, `t2touchbar_bl`, and `t2touchbar_kbd` kernel drivers.
+  - Pre-patched `tiny-dfr` daemon with adaptive display/Touch Bar backlight synchronization across Intel iGPU (`intel_backlight`), Apple panel (`apple-panel-bl`), and AMD dGPU (`amdgpu_bl*`), plus sleep/wake recovery.
 - **Hybrid Graphics & Power Management (AMD + Apple GMUX)**:
   - Custom kernel runtime power management for dual-GPU models (`MacBookPro15,1`, `15,3`, `16,1`, `16,4`).
-  - Puts the discrete AMD Radeon Pro GPU into **D3cold sleep (0W consumption)** when idle while Intel UHD 630 drives the internal display.
-  - Transparent on-demand acceleration via `DRI_PRIME=1 <app>`. Restores cool thermals and multi-hour battery life.
-- **Native Force Touch Haptics & Input**:
-  - Modular `t2bce_stack` and `t2_precision_trackpad` with realistic click vibration simulation.
+  - Supports `"hybrid"` (Intel primary + AMD D3cold 0W idle + `DRI_PRIME=1` offload), `"discrete"`, and `"integrated"` modes via `t2gmux` (`boot_gpu`), initrd module selection, and GPU-scoped PCI runtime PM udev rules.
+- **SMC Telemetry, Fans, Battery & Input**:
+  - `t2smc` provides `hwmon` temperature/current/voltage/power sensors, manual fan control (`fanN_target`), battery charge limit (`CHLS` via standard `charge_control_end_threshold`, automatically clearing legacy `BCLM` caps), RTC, and watchdog.
+  - Modular `t2bce_stack` (`t2bce_core`, `t2bce_dma`, `t2bce_vhci`, `t2bce_audio`, optional `t2bce_ave` V4L2 encoder), `t2_precision_trackpad` with Force Touch haptics (`t2_trackpad_actuator`), `t2sbs`/`t2mfi_fastcharge` battery stack, and optional Butterfly keyboard debounce (`t2hid.debounce_ms`).
 - **Touch ID Biometrics (Apple Secure Enclave bridge)**:
-  - `t2-touchid` daemon bridges macOS-enrolled fingerprints to `fprintd` and PAM.
-  - Unlock session, login via GDM/SDDM/LightDM, and authorize `sudo` with Touch ID.
+  - `t2-touchid` daemon bridges macOS-enrolled fingerprints over the internal T2 CDC-NCM Ethernet bridge (`05ac:8233`, automatically configured via udev and excluded from NetworkManager) to `fprintd` and PAM.
+  - Configurable `bindUser` and `macOsUid` mapping for GDM/SDDM/lockscreen unlock and `sudo`.
 
 ---
 
@@ -65,7 +67,7 @@ Works out of the box on **MacBook Pro (13", 15", 16")**, **MacBook Air**, **Mac 
 
 ## Live Installation ISOs
 
-Ready-to-use NixOS live installer ISOs matching the official NixOS format, pre-loaded with all Apple T2 kernel modules, firmware, and hardware configs:
+Ready-to-use NixOS live installer ISOs matching the official NixOS format, pre-loaded with the KaiT2en-patched kernel (`kernelPatches.enable = true`), T2 kernel modules, Wi-Fi/Bluetooth firmware, and DSP configs (with Touch ID disabled by default on the installer so `sudo` prompts never stall):
 
 - **`iso-full`**: Graphical live installer with the **Calamares GUI installer** and desktop picker (**GNOME** & **KDE Plasma 6**).
 - **`iso-minimal`**: Minimal command-line installer.
@@ -154,38 +156,61 @@ In your `configuration.nix`:
   hardware.apple-t2 = {
     enable = true;
 
-    # Graphics mode for 15" / 16" dual-GPU models:
-    # "hybrid" (Intel primary + AMD D3cold sleep), "discrete", or "integrated"
-    graphics.mode = "hybrid";
+    # Optional: set your DMI model name for model-scoped defaults
+    # (automatically scopes graphics.mode, touchbar, touchid, battery, dsp).
+    # Leave as "auto" for runtime DMI detection and portable configs.
+    model = "MacBookPro16,1";
 
-    # Audio DSP: "auto" automatically detects your Mac model (16_1, 15_1, etc.)
-    dsp.model = "auto";
+    # Fine-grained overrides (all derived automatically from `model` above):
+    # graphics.mode = "hybrid";        # "hybrid", "discrete", or "integrated"
+    # graphics.earlyAmdgpu = false;    # Set true to load amdgpu in stage-1 initrd
+    # dsp.enable = true;
+    # dsp.model = "auto";              # "auto" or profile like "16_1", "imac20_1"
+    # touchbar.enable = true;
+    # battery.enable = true;           # Disable automatically on desktop T2 Macs
+    # ave.enable = false;              # T2 Video Encoder V4L2 driver (t2bce_ave)
+    # keyboard.debounceMs = 40;        # Optional debounce for Butterfly keyboards
 
-    # Broadcom Wi-Fi & Bluetooth Firmware
-    # Automatically downloads tested firmware from RNGDesign/t2-apple-fw.
+    # Broadcom Wi-Fi & Bluetooth Firmware (pinned GitHub release by default)
     firmware.enable = true;
-    # To use manually extracted firmware instead:
-    # firmware.path = ./firmware;
-
-    # Touch Bar daemon (tiny-dfr)
-    touchbar.enable = true;
+    # firmware.path = ./firmware;      # Optional offline local firmware override
 
     # Touch ID (Apple Secure Enclave bridge for fprintd and PAM)
-    touchid.enable = true;
+    touchid = {
+      enable = true;
+      # bindUser = "alice";            # Optional auto-binding (or null + fprintd-enroll)
+      # macOsUid = "auto";             # "auto" or numeric macOS UID (e.g. 501)
+    };
   };
 
-  # PipeWire Audio
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    pulse.enable = true;
-  };
+  # PipeWire, WirePlumber, fprintd, and hardware.enableRedistributableFirmware
+  # are enabled automatically via lib.mkDefault true when T2 modules are active.
 
   # Apple T2 UEFI Bootloader
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 }
 ```
+
+### Non-Flake Usage (`default.nix`)
+
+If you are not using Flakes (for example, using the `/etc/nixos-kait2en` checkout embedded on the Live ISO), import `default.nix` directly in `/etc/nixos/configuration.nix`:
+
+```nix
+{
+  imports = [
+    ./hardware-configuration.nix
+    (import /etc/nixos-kait2en).nixosModules.default
+  ];
+
+  hardware.apple-t2 = {
+    enable = true;
+    model = "auto";
+  };
+}
+```
+
+Individual sub-modules (`kernel`, `graphics`, `audio`, `touchbar`, `firmware`, `touchid`) are also self-contained and can be imported independently via `kait2en.nixosModules.<name>` or `(import ...).nixosModules.<name>`.
 
 ---
 
@@ -219,9 +244,19 @@ After booting into your installed system:
   ```bash
   DRI_PRIME=1 glxinfo | grep "OpenGL renderer"
   ```
-- **Verify Audio DSP Pipeline**:
+- **Verify Audio DSP Pipeline & ALSA UCM2**:
   ```bash
   pw-cli list-objects Module | grep filter-chain
+  cat /run/t2-dsp/pipewire.conf | head
+  ```
+- **Battery Charge Limit & SMC Telemetry (`t2smc`)**:
+  ```bash
+  # Set 80% battery charge cap (via SMC CHLS)
+  echo 80 | sudo tee /sys/class/power_supply/BAT0/charge_control_end_threshold
+
+  # Inspect t2smc hwmon sensors and fans
+  HWMON="$(dirname "$(grep -l '^t2smc$' /sys/class/hwmon/hwmon*/name)")"
+  cat "$HWMON"/fan*_input
   ```
 - **Test Touch ID**:
   ```bash
