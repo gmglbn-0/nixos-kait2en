@@ -1,4 +1,9 @@
-{ stdenv, lib, python3, coreutils }:
+{
+  stdenv,
+  lib,
+  python3,
+  coreutils,
+}:
 
 stdenv.mkDerivation {
   pname = "t2-dsp";
@@ -12,8 +17,38 @@ stdenv.mkDerivation {
     runHook preBuild
     python3 tools/build.py --output build --datadir $out/share
     substituteInPlace build/89-t2-dsp.rules \
-      --replace '/usr/bin/cat' '${coreutils}/bin/cat'
+      --replace-fail '/usr/bin/cat' '${coreutils}/bin/cat'
     runHook postBuild
+  '';
+
+  doCheck = true;
+
+  checkPhase = ''
+    runHook preCheck
+    python3 - <<'EOF'
+    import json
+    from pathlib import Path
+
+    build = Path("build")
+    models = json.loads((build / "models.json").read_text())
+    assert models, "models.json must not be empty"
+
+    conf = json.loads((build / "51-t2-dsp.conf").read_text())
+    assert conf["wireplumber.components"][0]["name"] == "t2-default-output.lua"
+
+    rules = (build / "89-t2-dsp.rules").read_text()
+    assert "/usr/bin/cat" not in rules, "unpatched /usr/bin/cat in udev rules"
+
+    for profile in set(models.values()):
+        pw_conf = json.loads((build / "pipewire" / f"{profile}.conf").read_text())
+        assert pw_conf["context.modules"], f"missing modules for {profile}"
+        for f in (build / "profiles" / profile).glob("*.json"):
+            data = json.loads(f.read_text())
+            text = json.dumps(data)
+            assert "/usr/share/t2-linux-audio" not in text
+            assert "/usr/share/kait2en/audio-dsp" not in text
+    EOF
+    runHook postCheck
   '';
 
   installPhase = ''

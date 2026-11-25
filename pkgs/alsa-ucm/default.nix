@@ -7,8 +7,10 @@ stdenv.mkDerivation {
   src = ../../src/modules/t2bce_audio-alsa-ucm-conf;
 
   installPhase = ''
+    runHook preInstall
     install -d $out/share/alsa/ucm2
     cp -r ucm2/* $out/share/alsa/ucm2/
+    runHook postInstall
   '';
 
   meta = with lib; {
