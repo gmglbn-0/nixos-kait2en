@@ -37,7 +37,10 @@ let
       };
 in
 {
-  imports = [ ./base.nix ];
+  imports = [
+    ./base.nix
+    ./cdc-ncm.nix
+  ];
 
   options.hardware.apple-t2 = {
     kernelPatches = {
