@@ -2,6 +2,9 @@
 
 let
   cfg = config.hardware.apple-t2;
+  t2Models = import ./models.nix;
+  modelCaps = t2Models.getModel cfg.model;
+  hasTouchBar = if cfg ? touchbar then cfg.touchbar.enable else modelCaps.touchbar;
 
   gpuRuntimePmPatches = [
     { name = "0001-drm-amdgpu-reset-VI-ASIC-on-MacBookPro15-1"; patch = ../src/patches/gpu-runtime-pm/0001-drm-amdgpu-reset-VI-ASIC-on-MacBookPro15-1.patch; }
@@ -25,11 +28,17 @@ let
     { name = "0005-wifi-brcmfmac-leave-the-AP-4-way-handshake-to-the-host-on-Apple-chips"; patch = ../src/patches/wireless/0005-wifi-brcmfmac-leave-the-AP-4-way-handshake-to-the-host-on-Apple-chips.patch; }
   ];
 
-  kmods = pkgs.callPackage ../pkgs/kernel-modules {
-    kernel = config.boot.kernelPackages.kernel;
-  };
+  kmods =
+    if config.boot.kernelPackages ? t2bce_stack then
+      config.boot.kernelPackages
+    else
+      config.boot.kernelPackages.callPackage ../pkgs/kernel-modules {
+        inherit (config.boot.kernelPackages) kernel;
+      };
+in
+{
+  imports = [ ./base.nix ];
 
-in {
   options.hardware.apple-t2 = {
     kernelPatches = {
       enable = lib.mkOption {
@@ -48,66 +57,120 @@ in {
         description = "Apply Broadcom BCM4364 Wi-Fi and Bluetooth runtime patches";
       };
     };
+
+    ave.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Load the Apple T2 Video Encoder (t2bce_ave) V4L2 mem2mem kernel module on boot";
+    };
+
+    battery.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = modelCaps.battery;
+      defaultText = lib.literalExpression "model-dependent (true for MacBooks/auto, false for desktops)";
+      description = "Enable T2 Smart Battery System (t2sbs) and MFi fast-charge kernel modules";
+    };
+
+    keyboard.debounceMs = lib.mkOption {
+      type = lib.types.nullOr lib.types.ints.unsigned;
+      default = null;
+      example = 40;
+      description = ''
+        Software debounce interval in milliseconds for Apple Butterfly keyboards via `t2hid.debounce_ms`.
+        Useful on MacBookPro15,* and MacBookAir8,* models experiencing double key presses.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
     boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
-    # kernel patches
+    # Ensure redistributable firmware (i915 GuC/HuC, AMDGPU, etc.) is available
+    hardware.enableRedistributableFirmware = lib.mkDefault true;
+
+    # Kernel patches
     boot.kernelPatches = lib.mkMerge [
       (lib.mkIf (cfg.kernelPatches.enable && cfg.kernelPatches.gpuRuntimePm) gpuRuntimePmPatches)
       (lib.mkIf (cfg.kernelPatches.enable && cfg.kernelPatches.wireless) wirelessPatches)
     ];
 
-    # out-of-tree kernel modules
-    boot.extraModulePackages = [
-      kmods.t2bce_stack
-      kmods.t2smc
-      kmods.t2gmux
-      kmods.t2bdrm
-      kmods.t2touchbar
-      kmods.t2_precision_trackpad
-      kmods.t2_trackpad_actuator
-      kmods.hid_t2magicmouse
-      kmods.t2thunderbolt
-      kmods.t2smp
-      kmods.t2sbs
-      kmods.t2mfi_fastcharge
+    # Out-of-tree kernel modules
+    boot.extraModulePackages =
+      [
+        kmods.t2bce_stack
+        kmods.t2smc
+        kmods.t2gmux
+        kmods.t2touchbar
+        kmods.t2_precision_trackpad
+        kmods.t2_trackpad_actuator
+        kmods.hid_t2magicmouse
+        kmods.t2thunderbolt
+        kmods.t2smp
+      ]
+      ++ lib.optional hasTouchBar kmods.t2bdrm
+      ++ lib.optionals cfg.battery.enable [
+        kmods.t2sbs
+        kmods.t2mfi_fastcharge
+      ];
+
+    # Early initrd modules for keyboard, storage, battery charge limit, RTC, and graphics
+    boot.initrd.availableKernelModules =
+      [
+        "xhci_pci"
+        "nvme"
+        "thunderbolt"
+        "t2bce_core"
+        "t2bce_dma"
+        "t2bce_vhci"
+        "t2hid"
+        "t2smc"
+        "t2gmux"
+      ]
+      ++ lib.optionals cfg.battery.enable [
+        "sbshc"
+        "t2sbs"
+      ];
+
+    boot.initrd.kernelModules =
+      [
+        "t2bce_core"
+        "t2bce_dma"
+        "t2bce_vhci"
+        "t2hid"
+        "t2smc"
+        "t2gmux"
+      ]
+      ++ lib.optional cfg.battery.enable "t2sbs";
+
+    # Load core Apple T2 drivers on boot
+    boot.kernelModules =
+      [
+        "t2bce_core"
+        "t2bce_dma"
+        "t2bce_vhci"
+        "t2bce_audio"
+        "t2hid"
+        "t2smc"
+        "t2gmux"
+      ]
+      ++ lib.optionals hasTouchBar [
+        "t2bdrm"
+        "t2touchbar_bl"
+        "t2touchbar_kbd"
+      ]
+      ++ lib.optional cfg.ave.enable "t2bce_ave";
+
+    # Ensure trackpad haptic actuator loads before precision trackpad resolves symbol_get(t2_actuator_fire)
+    boot.extraModprobeConfig = lib.mkMerge [
+      ''
+        softdep t2_precision_trackpad pre: t2_trackpad_actuator
+      ''
+      (lib.mkIf (cfg.keyboard.debounceMs != null) ''
+        options t2hid debounce_ms=${toString cfg.keyboard.debounceMs}
+      '')
     ];
 
-    # early initrd modules for keyboard, storage, and graphics
-    boot.initrd.availableKernelModules = [
-      "xhci_pci"
-      "nvme"
-      "thunderbolt"
-      "t2bce_core"
-      "t2bce_dma"
-      "t2bce_vhci"
-      "t2smc"
-      "t2gmux"
-    ];
-
-    boot.initrd.kernelModules = [
-      "t2bce_core"
-      "t2bce_dma"
-      "t2bce_vhci"
-      "t2smc"
-      "t2gmux"
-    ];
-
-    # load core Apple T2 drivers on boot
-    boot.kernelModules = [
-      "t2bce_core"
-      "t2bce_dma"
-      "t2bce_vhci"
-      "t2bce_audio"
-      "t2bdrm"
-      "t2touchbar"
-      "t2smc"
-      "t2gmux"
-    ];
-
-    # kernel parameters
+    # Kernel parameters
     boot.kernelParams = [
       "amdgpu.aspm=1"
       "i915.enable_guc=2"
@@ -122,11 +185,12 @@ in {
       "initcall_blacklist=cmos_init,magicmouse_driver_init"
     ];
 
-    # blacklist conflicting in-tree kernel drivers
+    # Blacklist conflicting in-tree kernel drivers
     boot.blacklistedKernelModules = [
       "acpi_tad"
       "applesmc"
       "macsmc"
+      "rtc_cmos"
       "hid_apple"
       "hid_appletb_bl"
       "hid_appletb_kbd"
@@ -138,7 +202,7 @@ in {
       "sbs"
     ];
 
-    # power management / suspend handling
+    # Power management / suspend handling
     powerManagement.enable = lib.mkDefault true;
   };
 }

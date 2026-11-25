@@ -1,48 +1,75 @@
-{ stdenv, lib, kernel, kmod, kmodigest ? null }:
-
-{ pname
-, version ? "1.0.0"
-, src
-, sourceRoot ? null
-, extraMakeFlags ? [ ]
-, postInstall ? ""
-, meta ? { }
+{
+  stdenv,
+  lib,
+  kernel,
+  kernelModuleMakeFlags ? kernel.commonMakeFlags,
 }:
 
-stdenv.mkDerivation (finalAttrs: {
-  inherit pname version src;
+{
+  pname,
+  version ? "1.0.0",
+  src,
+  sourceRoot ? null,
+  extraMakeFlags ? [ ],
+  postInstall ? "",
+  meta ? { },
+}:
 
-  nativeBuildInputs = kernel.moduleBuildDependencies ++ lib.optional (kmodigest != null) kmodigest;
+let
+  kernelBuild = "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build";
+in
+stdenv.mkDerivation (
+  {
+    inherit pname version src;
 
-  makeFlags = [
-    "KERNEL_SRC=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
-    "KERNEL_RELEASE=${kernel.modDirVersion}"
-    "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
-    "KVER=${kernel.modDirVersion}"
-    "INSTALL_MOD_DIR=updates"
-    "M=$(PWD)"
-  ] ++ extraMakeFlags;
+    __structuredAttrs = true;
+    strictDeps = true;
+    enableParallelBuilding = true;
+    hardeningDisable = [
+      "format"
+      "pic"
+    ];
 
-  buildPhase = ''
-    runHook preBuild
-    make -C ${kernel.dev}/lib/modules/${kernel.modDirVersion}/build M=$(pwd) modules
-    runHook postBuild
-  '';
+    nativeBuildInputs = kernel.moduleBuildDependencies;
 
-  installPhase = ''
-    runHook preInstall
-    install -d $out/lib/modules/${kernel.modDirVersion}/updates
-    find . -name '*.ko' -exec install -m 644 {} $out/lib/modules/${kernel.modDirVersion}/updates/ \;
-    if command -v kmodigest >/dev/null 2>&1; then
-      find $out/lib/modules/${kernel.modDirVersion} -name '*.ko' -exec kmodigest {} \;
-    fi
-    ${postInstall}
-    runHook postInstall
-  '';
+    makeFlags =
+      kernelModuleMakeFlags
+      ++ [
+        "KERNELRELEASE=${kernel.modDirVersion}"
+        "KERNEL_RELEASE=${kernel.modDirVersion}"
+        "KERNEL_SRC=${kernelBuild}"
+        "KDIR=${kernelBuild}"
+        "KVER=${kernel.modDirVersion}"
+        "KVERSION=${kernel.modDirVersion}"
+      ]
+      ++ extraMakeFlags;
 
-  meta = with lib; {
-    description = "Apple T2 Linux kernel module: ${pname}";
-    license = licenses.gpl2Only;
-    platforms = platforms.linux;
-  } // meta;
-})
+    installFlags = [
+      "DEPMOD=true"
+      "INSTALL_MOD_PATH=${placeholder "out"}"
+      "INSTALL_MOD_DIR=updates"
+    ];
+
+    buildPhase = ''
+      runHook preBuild
+      make -j"$NIX_BUILD_CORES" -C ${kernelBuild} M="$(pwd)" "''${makeFlags[@]}" modules
+      runHook postBuild
+    '';
+
+    installPhase = ''
+      runHook preInstall
+      make -C ${kernelBuild} M="$(pwd)" \
+        "''${makeFlags[@]}" "''${installFlags[@]}" modules_install
+      ${postInstall}
+      runHook postInstall
+    '';
+
+    meta = {
+      description = "Apple T2 Linux kernel module: ${pname}";
+      license = lib.licenses.gpl2Only;
+      platforms = [ "x86_64-linux" ];
+    }
+    // meta;
+  }
+  // lib.optionalAttrs (sourceRoot != null) { inherit sourceRoot; }
+)
