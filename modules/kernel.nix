@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.hardware.apple-t2;
@@ -6,26 +11,71 @@ let
   modelCaps = t2Models.getModel cfg.model;
   hasTouchBar = if cfg ? touchbar then cfg.touchbar.enable else modelCaps.touchbar;
 
+  # Note: 0001-drm-amdgpu-reset-VI-ASIC-on-MacBookPro15-1.patch was upstreamed in Linux 7.3
   gpuRuntimePmPatches = [
-    { name = "0001-drm-amdgpu-reset-VI-ASIC-on-MacBookPro15-1"; patch = ../src/patches/gpu-runtime-pm/0001-drm-amdgpu-reset-VI-ASIC-on-MacBookPro15-1.patch; }
-    { name = "0002-drm-amdgpu-Add-Apple-GMUX-runtime-PM-support"; patch = ../src/patches/gpu-runtime-pm/0002-drm-amdgpu-Add-Apple-GMUX-runtime-PM-support.patch; }
-    { name = "0003-drm-amdgpu-add-support-for-5K-iMacs"; patch = ../src/patches/gpu-runtime-pm/0003-drm-amdgpu-add-support-for-5K-iMacs.patch; }
-    { name = "0004-drm-amdgpu-catch-register-access-while-GMUX-keeps-the-GPU-off"; patch = ../src/patches/gpu-runtime-pm/0004-drm-amdgpu-catch-register-access-while-GMUX-keeps-the-GPU-off.patch; }
-    { name = "0005-drm-amd-display-refuse-DP-AUX-while-GMUX-keeps-the-GPU-off"; patch = ../src/patches/gpu-runtime-pm/0005-drm-amd-display-refuse-DP-AUX-while-GMUX-keeps-the-GPU-off.patch; }
-    { name = "0006-drm-amdgpu-skip-AC-DC-notification-while-the-GPU-is-runtime-suspended"; patch = ../src/patches/gpu-runtime-pm/0006-drm-amdgpu-skip-AC-DC-notification-while-the-GPU-is-runtime-suspended.patch; }
-    { name = "0007-drm-amd-display-skip-panel-power-savings-on-eDP-links-without-a-panel"; patch = ../src/patches/gpu-runtime-pm/0007-drm-amd-display-skip-panel-power-savings-on-eDP-links-without-a-panel.patch; }
-    { name = "0008-drm-amd-pm-use-the-VBIOS-trained-UCLK-levels-on-the-MacBookPro16-1"; patch = ../src/patches/gpu-runtime-pm/0008-drm-amd-pm-use-the-VBIOS-trained-UCLK-levels-on-the-MacBookPro16-1.patch; }
-    { name = "0009-drm-amd-pm-let-Apple-Navi-boards-lower-the-power-limit-to-40-percent"; patch = ../src/patches/gpu-runtime-pm/0009-drm-amd-pm-let-Apple-Navi-boards-lower-the-power-limit-to-40-percent.patch; }
-    { name = "0011-drm-amd-pm-remove-UMC-CDR-workaround-for-Apple-systems"; patch = ../src/patches/gpu-runtime-pm/0011-drm-amd-pm-remove-UMC-CDR-workaround-for-Apple-systems.patch; }
-    { name = "0012-drm-amd-display-avoid-MPC-pipe-split-on-the-MacBookPro16-1"; patch = ../src/patches/gpu-runtime-pm/0012-drm-amd-display-avoid-MPC-pipe-split-on-the-MacBookPro16-1.patch; }
+    {
+      name = "0002-drm-amdgpu-Add-Apple-GMUX-runtime-PM-support";
+      patch = ../src/patches/gpu-runtime-pm/0002-drm-amdgpu-Add-Apple-GMUX-runtime-PM-support.patch;
+    }
+    {
+      name = "0003-drm-amdgpu-add-support-for-5K-iMacs";
+      patch = ../src/patches/gpu-runtime-pm/0003-drm-amdgpu-add-support-for-5K-iMacs.patch;
+    }
+    {
+      name = "0004-drm-amdgpu-catch-register-access-while-GMUX-keeps-the-GPU-off";
+      patch = ../src/patches/gpu-runtime-pm/0004-drm-amdgpu-catch-register-access-while-GMUX-keeps-the-GPU-off.patch;
+    }
+    {
+      name = "0005-drm-amd-display-refuse-DP-AUX-while-GMUX-keeps-the-GPU-off";
+      patch = ../src/patches/gpu-runtime-pm/0005-drm-amd-display-refuse-DP-AUX-while-GMUX-keeps-the-GPU-off.patch;
+    }
+    {
+      name = "0006-drm-amdgpu-skip-AC-DC-notification-while-the-GPU-is-runtime-suspended";
+      patch = ../src/patches/gpu-runtime-pm/0006-drm-amdgpu-skip-AC-DC-notification-while-the-GPU-is-runtime-suspended.patch;
+    }
+    {
+      name = "0007-drm-amd-display-skip-panel-power-savings-on-eDP-links-without-a-panel";
+      patch = ../src/patches/gpu-runtime-pm/0007-drm-amd-display-skip-panel-power-savings-on-eDP-links-without-a-panel.patch;
+    }
+    {
+      name = "0008-drm-amd-pm-use-the-VBIOS-trained-UCLK-levels-on-the-MacBookPro16-1";
+      patch = ../src/patches/gpu-runtime-pm/0008-drm-amd-pm-use-the-VBIOS-trained-UCLK-levels-on-the-MacBookPro16-1.patch;
+    }
+    {
+      name = "0009-drm-amd-pm-let-Apple-Navi-boards-lower-the-power-limit-to-40-percent";
+      patch = ../src/patches/gpu-runtime-pm/0009-drm-amd-pm-let-Apple-Navi-boards-lower-the-power-limit-to-40-percent.patch;
+    }
+    {
+      name = "0011-drm-amd-pm-remove-UMC-CDR-workaround-for-Apple-systems";
+      patch = ../src/patches/gpu-runtime-pm/0011-drm-amd-pm-remove-UMC-CDR-workaround-for-Apple-systems.patch;
+    }
+    {
+      name = "0012-drm-amd-display-avoid-MPC-pipe-split-on-the-MacBookPro16-1";
+      patch = ../src/patches/gpu-runtime-pm/0012-drm-amd-display-avoid-MPC-pipe-split-on-the-MacBookPro16-1.patch;
+    }
   ];
 
   wirelessPatches = [
-    { name = "0001-wifi-brcmfmac-disable-TX-beamforming-on-BCM4364"; patch = ../src/patches/wireless/0001-wifi-brcmfmac-disable-TX-beamforming-on-BCM4364.patch; }
-    { name = "0002-Bluetooth-btbcm-raise-ACL-priority-on-Apple-Broadcom-controllers"; patch = ../src/patches/wireless/0002-Bluetooth-btbcm-raise-ACL-priority-on-Apple-Broadcom-controllers.patch; }
-    { name = "0003-wifi-brcmfmac-use-a-200-ms-power-save-timeout-by-default"; patch = ../src/patches/wireless/0003-wifi-brcmfmac-use-a-200-ms-power-save-timeout-by-default.patch; }
-    { name = "0004-wifi-brcmfmac-match-firmware-capabilities-as-whole-words"; patch = ../src/patches/wireless/0004-wifi-brcmfmac-match-firmware-capabilities-as-whole-words.patch; }
-    { name = "0005-wifi-brcmfmac-leave-the-AP-4-way-handshake-to-the-host-on-Apple-chips"; patch = ../src/patches/wireless/0005-wifi-brcmfmac-leave-the-AP-4-way-handshake-to-the-host-on-Apple-chips.patch; }
+    {
+      name = "0001-wifi-brcmfmac-disable-TX-beamforming-on-BCM4364";
+      patch = ../src/patches/wireless/0001-wifi-brcmfmac-disable-TX-beamforming-on-BCM4364.patch;
+    }
+    {
+      name = "0002-Bluetooth-btbcm-raise-ACL-priority-on-Apple-Broadcom-controllers";
+      patch = ../src/patches/wireless/0002-Bluetooth-btbcm-raise-ACL-priority-on-Apple-Broadcom-controllers.patch;
+    }
+    {
+      name = "0003-wifi-brcmfmac-use-a-200-ms-power-save-timeout-by-default";
+      patch = ../src/patches/wireless/0003-wifi-brcmfmac-use-a-200-ms-power-save-timeout-by-default.patch;
+    }
+    {
+      name = "0004-wifi-brcmfmac-match-firmware-capabilities-as-whole-words";
+      patch = ../src/patches/wireless/0004-wifi-brcmfmac-match-firmware-capabilities-as-whole-words.patch;
+    }
+    {
+      name = "0005-wifi-brcmfmac-leave-the-AP-4-way-handshake-to-the-host-on-Apple-chips";
+      patch = ../src/patches/wireless/0005-wifi-brcmfmac-leave-the-AP-4-way-handshake-to-the-host-on-Apple-chips.patch;
+    }
   ];
 
   kmods =
@@ -98,70 +148,66 @@ in
     ];
 
     # Out-of-tree kernel modules
-    boot.extraModulePackages =
-      [
-        kmods.t2bce_stack
-        kmods.t2smc
-        kmods.t2gmux
-        kmods.t2touchbar
-        kmods.t2_precision_trackpad
-        kmods.t2_trackpad_actuator
-        kmods.hid_t2magicmouse
-        kmods.t2thunderbolt
-        kmods.t2smp
-      ]
-      ++ lib.optional hasTouchBar kmods.t2bdrm
-      ++ lib.optionals cfg.battery.enable [
-        kmods.t2sbs
-        kmods.t2mfi_fastcharge
-      ];
+    boot.extraModulePackages = [
+      kmods.t2bce_stack
+      kmods.t2smc
+      kmods.t2gmux
+      kmods.t2touchbar
+      kmods.t2_precision_trackpad
+      kmods.t2_trackpad_actuator
+      kmods.hid_t2magicmouse
+      kmods.t2thunderbolt
+      kmods.t2smp
+    ]
+    ++ lib.optional hasTouchBar kmods.t2bdrm
+    ++ lib.optionals cfg.battery.enable [
+      kmods.t2sbs
+      kmods.t2mfi_fastcharge
+    ];
 
     # Early initrd modules for keyboard, storage, battery charge limit, RTC, and graphics
-    boot.initrd.availableKernelModules =
-      [
-        "xhci_pci"
-        "nvme"
-        "thunderbolt"
-        "t2bce_core"
-        "t2bce_dma"
-        "t2bce_vhci"
-        "t2hid"
-        "t2smc"
-        "t2gmux"
-      ]
-      ++ lib.optionals cfg.battery.enable [
-        "sbshc"
-        "t2sbs"
-      ];
+    boot.initrd.availableKernelModules = [
+      "xhci_pci"
+      "nvme"
+      "thunderbolt"
+      "t2bce_core"
+      "t2bce_dma"
+      "t2bce_vhci"
+      "t2hid"
+      "t2smc"
+      "t2gmux"
+    ]
+    ++ lib.optionals cfg.battery.enable [
+      "sbshc"
+      "t2sbs"
+    ];
 
-    boot.initrd.kernelModules =
-      [
-        "t2bce_core"
-        "t2bce_dma"
-        "t2bce_vhci"
-        "t2hid"
-        "t2smc"
-        "t2gmux"
-      ]
-      ++ lib.optional cfg.battery.enable "t2sbs";
+    boot.initrd.kernelModules = [
+      "t2bce_core"
+      "t2bce_dma"
+      "t2bce_vhci"
+      "t2hid"
+      "t2smc"
+      "t2gmux"
+    ]
+    ++ lib.optional cfg.battery.enable "t2sbs";
 
     # Load core Apple T2 drivers on boot
-    boot.kernelModules =
-      [
-        "t2bce_core"
-        "t2bce_dma"
-        "t2bce_vhci"
-        "t2bce_audio"
-        "t2hid"
-        "t2smc"
-        "t2gmux"
-      ]
-      ++ lib.optionals hasTouchBar [
-        "t2bdrm"
-        "t2touchbar_bl"
-        "t2touchbar_kbd"
-      ]
-      ++ lib.optional cfg.ave.enable "t2bce_ave";
+    boot.kernelModules = [
+      "t2bce_core"
+      "t2bce_dma"
+      "t2bce_vhci"
+      "t2bce_audio"
+      "t2hid"
+      "t2smc"
+      "t2gmux"
+    ]
+    ++ lib.optionals hasTouchBar [
+      "t2bdrm"
+      "t2touchbar_bl"
+      "t2touchbar_kbd"
+    ]
+    ++ lib.optional cfg.ave.enable "t2bce_ave";
 
     # Ensure trackpad haptic actuator loads before precision trackpad resolves symbol_get(t2_actuator_fire)
     boot.extraModprobeConfig = lib.mkMerge [

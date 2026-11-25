@@ -1,17 +1,19 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.hardware.apple-t2;
   t2Models = import ./models.nix;
   modelCaps = t2Models.getModel cfg.model;
 
-  t2TouchId = pkgs.t2-touchid;
+  t2TouchId = pkgs.t2-touchid or (pkgs.callPackage ../pkgs/touchid { });
 
   bindUserArg =
-    if cfg.touchid.bindUser == null || cfg.touchid.bindUser == "" then
-      "none"
-    else
-      cfg.touchid.bindUser;
+    if cfg.touchid.bindUser == null || cfg.touchid.bindUser == "" then "none" else cfg.touchid.bindUser;
 
   macOsUidArg = toString cfg.touchid.macOsUid;
 

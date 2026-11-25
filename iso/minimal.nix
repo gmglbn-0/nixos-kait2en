@@ -8,4 +8,3 @@
 
   isoImage.edition = "t2-minimal";
 }
-

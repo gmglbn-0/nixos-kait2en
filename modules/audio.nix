@@ -1,12 +1,17 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.hardware.apple-t2;
   t2Models = import ./models.nix;
   modelCaps = t2Models.getModel cfg.model;
 
-  t2Dsp = pkgs.t2-dsp;
-  t2AlsaUcm = pkgs.t2bce-audio-alsa-ucm;
+  t2Dsp = pkgs.t2-dsp or (pkgs.callPackage ../pkgs/dsp { });
+  t2AlsaUcm = pkgs.t2bce-audio-alsa-ucm or (pkgs.callPackage ../pkgs/alsa-ucm { });
 
   # Merge upstream alsa-ucm-conf with AppleT2 profiles so relative includes
   # such as "/common/pcm/split.conf" resolve under ALSA_CONFIG_UCM2.
@@ -19,15 +24,18 @@ let
   };
   ucm2Dir = "${mergedAlsaUcm}/share/alsa/ucm2";
 
-  t2DspPipewireConfig = pkgs.runCommand "t2-dsp-pipewire-config" {
-    passthru.requiredLv2Packages = [
-      pkgs.bankstown-lv2
-      pkgs.lsp-plugins
-    ];
-  } ''
-    mkdir -p $out/share/pipewire/pipewire.conf.d
-    ln -s /run/t2-dsp/pipewire.conf $out/share/pipewire/pipewire.conf.d/51-t2-dsp.conf
-  '';
+  t2DspPipewireConfig =
+    pkgs.runCommand "t2-dsp-pipewire-config"
+      {
+        passthru.requiredLv2Packages = [
+          pkgs.bankstown-lv2
+          pkgs.lsp-plugins
+        ];
+      }
+      ''
+        mkdir -p $out/share/pipewire/pipewire.conf.d
+        ln -s /run/t2-dsp/pipewire.conf $out/share/pipewire/pipewire.conf.d/51-t2-dsp.conf
+      '';
 
   setupScript = pkgs.writeShellScript "t2-audio-dsp-setup" ''
     set -euo pipefail
@@ -92,10 +100,12 @@ in
           wireplumber.environment.ALSA_CONFIG_UCM2 = ucm2Dir;
         };
 
-        systemd.services = lib.mkIf (config.services.pipewire.enable && config.services.pipewire.systemWide) {
-          pipewire.environment.ALSA_CONFIG_UCM2 = ucm2Dir;
-          wireplumber.environment.ALSA_CONFIG_UCM2 = ucm2Dir;
-        };
+        systemd.services =
+          lib.mkIf (config.services.pipewire.enable && config.services.pipewire.systemWide)
+            {
+              pipewire.environment.ALSA_CONFIG_UCM2 = ucm2Dir;
+              wireplumber.environment.ALSA_CONFIG_UCM2 = ucm2Dir;
+            };
       }
 
       # Calibrated speaker/mic DSP pipeline and udev card naming

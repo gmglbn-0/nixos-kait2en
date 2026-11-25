@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  options,
+  ...
+}:
 
 let
   t2Models = import ./models.nix;
@@ -26,7 +31,10 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    nixpkgs.overlays = [ (import ../overlays) ];
-  };
+  config = lib.mkIf cfg.enable (
+    # Skip mutating nixpkgs.overlays when the caller uses read-only nixpkgs.pkgs
+    lib.optionalAttrs (!(options.nixpkgs.overlays.internal or false)) {
+      nixpkgs.overlays = [ (import ../overlays) ];
+    }
+  );
 }

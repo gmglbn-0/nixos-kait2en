@@ -51,7 +51,34 @@
         }
       );
 
-      formatter = nixpkgs.lib.genAttrs toolSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
+      formatter = nixpkgs.lib.genAttrs toolSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
+
+      checks = nixpkgs.lib.genAttrs toolSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system}.extend self.overlays.default;
+        in
+        {
+          formatting =
+            pkgs.runCommand "check-nix-formatting"
+              {
+                src = nixpkgs.lib.cleanSource ./.;
+                nativeBuildInputs = [
+                  pkgs.nixfmt
+                  pkgs.findutils
+                ];
+              }
+              ''
+                find "$src" -name '*.nix' -exec nixfmt --check {} +
+                touch "$out"
+              '';
+        }
+        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") (
+          import ./checks {
+            inherit self nixpkgs pkgs;
+          }
+        )
+      );
 
       nixosConfigurations = {
         iso-minimal = nixpkgs.lib.nixosSystem {

@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  eval-and-format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v30
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Check Nix formatting
+        run: nix build --no-link .#checks.x86_64-linux.formatting
+      - name: Evaluate flake outputs
+        run: nix flake check --no-build
+
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v30
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Maximize runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+      - name: Build packages, kmods, and run sandbox checks
+        run: |
+          nix build --no-link \
+            .#checks.x86_64-linux.t2-dsp \
+            .#checks.x86_64-linux.t2bce-audio-alsa-ucm \
+            .#checks.x86_64-linux.t2-touchid \
+            .#checks.x86_64-linux.extract-t2-firmware \
+            .#checks.x86_64-linux.tiny-dfr \
+            .#checks.x86_64-linux.kernel-modules \
+            .#checks.x86_64-linux.pipewire-dsp-smoke \
+            .#checks.x86_64-linux.kernel-patches-apply \
+            .#checks.x86_64-linux.kernel-patches-compile \
+            .#checks.x86_64-linux.nixos-eval \
+            .#checks.x86_64-linux.nixos-vm
