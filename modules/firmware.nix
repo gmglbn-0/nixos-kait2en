@@ -15,17 +15,26 @@ let
   firmwarePkg = pkgs.stdenvNoCC.mkDerivation {
     name = "apple-t2-broadcom-firmware";
     src = firmwareSrc;
+    dontUnpack = true;
     dontBuild = true;
     installPhase = ''
+      runHook preInstall
+      shopt -s nullglob
       install -d $out/lib/firmware/brcm
-      if [ -d "$src/brcm" ]; then
-        cp -r $src/brcm/* $out/lib/firmware/brcm/
+      if [ -d "$src/lib/firmware/brcm" ]; then
+        cp -rL "$src"/lib/firmware/brcm/* "$out/lib/firmware/brcm/"
+      elif [ -d "$src/brcm" ]; then
+        cp -rL "$src"/brcm/* "$out/lib/firmware/brcm/"
       else
-        cp -r $src/* $out/lib/firmware/brcm/
+        cp -rL "$src"/* "$out/lib/firmware/brcm/"
       fi
+      runHook postInstall
     '';
   };
-in {
+in
+{
+  imports = [ ./base.nix ];
+
   options.hardware.apple-t2.firmware = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -37,8 +46,8 @@ in {
       default = null;
       example = "./firmware";
       description = ''
-        path to local directory containing extracted Apple Broadcom firmware files
-        If null (the default), firmware is automatically fetched from the online repository
+        Path to local directory containing extracted Apple Broadcom firmware files.
+        If null (the default), firmware is automatically fetched from the online repository.
       '';
     };
   };
