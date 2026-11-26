@@ -33,8 +33,8 @@ in
         import ../pkgs/kernel-modules {
           lib = final.lib;
           callPackage = kfinal.callPackage;
-          inherit kernel;
-          kernelModuleMakeFlags = kfinal.kernelModuleMakeFlags or kernel.commonMakeFlags;
+          kernel = kfinal.kernel;
+          kernelModuleMakeFlags = kfinal.kernelModuleMakeFlags or kfinal.kernel.commonMakeFlags;
         }
       );
   };
