@@ -269,7 +269,7 @@ index d9d794a..5ad7b6d 100644
 +	    adev->pm.rpm_mode == AMDGPU_RUNPM_GMUX)
  		drm_dev->switch_power_state = DRM_SWITCH_POWER_ON;
  
- 	amdgpu_restore_umd_profile_pstate_after_runpm(adev);
+ 	adev->in_runpm = false;
 diff --git a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
 index 47a0ff2..aee12cd 100644
 --- a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
