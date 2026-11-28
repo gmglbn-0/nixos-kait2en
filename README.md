@@ -97,7 +97,7 @@ sudo dd if=result/iso/*.iso of=/dev/sdX bs=4M status=progress conv=fsync
 ### 1. Prepare your Mac
 1. Boot into **macOS Recovery** (`Command + R` at startup).
 2. Open **Utilities → Startup Security Utility**.
-3. Set **Secure Boot** to *"Medium Security"* or *"No Security"*.
+3. Set **Secure Boot** to *"No Security"* (required to boot Linux).
 4. Set **Allowed Boot Media** to *"Allow booting from external or removable media"*.
 5. (Optional) Enforce Touch ID enrollment in macOS if you wish to use Touch ID in Linux.
 
