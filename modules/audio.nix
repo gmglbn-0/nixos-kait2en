@@ -11,7 +11,7 @@ let
   modelCaps = t2Models.getModel cfg.model;
 
   t2Dsp = pkgs.t2-dsp or (pkgs.callPackage ../pkgs/dsp { });
-  t2AlsaUcm = pkgs.t2bce-audio-alsa-ucm or (pkgs.callPackage ../pkgs/alsa-ucm { });
+  t2AlsaUcm = pkgs.apple-t2-alsa-ucm or (pkgs.callPackage ../pkgs/alsa-ucm { });
 
   # Merge upstream alsa-ucm-conf with AppleT2 profiles so relative includes
   # such as "/common/pcm/split.conf" resolve under ALSA_CONFIG_UCM2.

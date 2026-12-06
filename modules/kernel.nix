@@ -79,7 +79,7 @@ let
   ];
 
   kmods =
-    if config.boot.kernelPackages ? t2bce_stack then
+    if config.boot.kernelPackages ? apple-t2-bridge then
       config.boot.kernelPackages
     else
       config.boot.kernelPackages.callPackage ../pkgs/kernel-modules {
@@ -114,7 +114,7 @@ in
     ave.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Load the Apple T2 Video Encoder (t2bce_ave) V4L2 mem2mem kernel module on boot";
+      description = "Load the Apple T2 Video Encoder (t2-ave) V4L2 mem2mem kernel module on boot";
     };
 
     battery.enable = lib.mkOption {
@@ -149,7 +149,7 @@ in
 
     # Out-of-tree kernel modules
     boot.extraModulePackages = [
-      kmods.t2bce_stack
+      kmods.apple-t2-bridge
       kmods.t2smc
       kmods.t2gmux
       kmods.t2touchbar
@@ -170,9 +170,8 @@ in
       "xhci_pci"
       "nvme"
       "thunderbolt"
-      "t2bce_core"
-      "t2bce_dma"
-      "t2bce_vhci"
+      "apple-t2-bridge"
+      "apple-t2-vhci-hcd"
       "t2hid"
       "t2smc"
       "t2gmux"
@@ -183,9 +182,8 @@ in
     ];
 
     boot.initrd.kernelModules = [
-      "t2bce_core"
-      "t2bce_dma"
-      "t2bce_vhci"
+      "apple-t2-bridge"
+      "apple-t2-vhci-hcd"
       "t2hid"
       "t2smc"
       "t2gmux"
@@ -194,10 +192,9 @@ in
 
     # Load core Apple T2 drivers on boot
     boot.kernelModules = [
-      "t2bce_core"
-      "t2bce_dma"
-      "t2bce_vhci"
-      "t2bce_audio"
+      "apple-t2-bridge"
+      "apple-t2-vhci-hcd"
+      "snd-apple-t2"
       "t2hid"
       "t2smc"
       "t2gmux"
@@ -207,7 +204,7 @@ in
       "t2touchbar_bl"
       "t2touchbar_kbd"
     ]
-    ++ lib.optional cfg.ave.enable "t2bce_ave";
+    ++ lib.optional cfg.ave.enable "t2-ave";
 
     # Ensure trackpad haptic actuator loads before precision trackpad resolves symbol_get(t2_actuator_fire)
     boot.extraModprobeConfig = lib.mkMerge [

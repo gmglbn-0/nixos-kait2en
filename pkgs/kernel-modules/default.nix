@@ -11,11 +11,11 @@ let
   };
 in
 {
-  t2bce_stack = mkKmod {
-    pname = "t2bce_stack";
-    version = "0.09";
-    src = ../../src/modules/t2bce_stack;
-    meta.description = "Apple T2 BCE (Buffer Copy Engine), VHCI, Audio, AVE, and Sidecar driver stack";
+  apple-t2-bridge = mkKmod {
+    pname = "apple-t2-bridge";
+    version = "0.1";
+    src = ../../src/modules/apple-t2-bridge;
+    meta.description = "Apple T2 Bridge Controller, VHCI, Audio, AVE, and Sidecar driver stack";
   };
 
   t2smc = mkKmod {

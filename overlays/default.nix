@@ -6,7 +6,7 @@ in
 {
   inherit (kait2enPkgs)
     t2-dsp
-    t2bce-audio-alsa-ucm
+    apple-t2-alsa-ucm
     extract-t2-firmware
     t2-touchid
     ;

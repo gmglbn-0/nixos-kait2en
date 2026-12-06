@@ -1,10 +1,10 @@
 { stdenv, lib }:
 
 stdenv.mkDerivation {
-  pname = "t2bce-audio-alsa-ucm";
+  pname = "apple-t2-alsa-ucm";
   version = "1.0.0";
 
-  src = ../../src/modules/t2bce_audio-alsa-ucm-conf;
+  src = ../../src/modules/apple-t2-alsa-ucm-conf;
 
   installPhase = ''
     runHook preInstall

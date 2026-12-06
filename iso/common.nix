@@ -8,7 +8,7 @@ let
     ====================================================================
 
     This Live ISO includes support for Apple T2 hardware:
-    - Internal Keyboard, Touchpad & Force Touch Haptics (t2bce_stack / t2_precision_trackpad / t2hid)
+    - Internal Keyboard, Touchpad & Force Touch Haptics (apple-t2-bridge / t2_precision_trackpad / t2hid)
     - Internal NVMe SSD, SMC Telemetry & Apple T2 Security Chip (t2smc)
     - Touch Bar display, backlight & input (t2bdrm / t2touchbar_bl / t2touchbar_kbd / tiny-dfr)
     - Hybrid Graphics Runtime Power Management (Intel iGPU + AMD Radeon Pro D3cold)

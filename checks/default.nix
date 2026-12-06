@@ -8,7 +8,7 @@ let
   inherit (pkgs) lib;
   kpkgs = pkgs.linuxPackages_latest;
   kmodNames = [
-    "t2bce_stack"
+    "apple-t2-bridge"
     "t2smc"
     "t2gmux"
     "t2bdrm"
@@ -150,7 +150,7 @@ let
     {
       name = "custom-options-and-systemwide-pipewire";
       ok =
-        (builtins.elem "t2bce_ave" customFeatureConfig.boot.kernelModules)
+        (builtins.elem "t2-ave" customFeatureConfig.boot.kernelModules)
         && (lib.hasInfix "debounce_ms=40" customFeatureConfig.boot.extraModprobeConfig)
         && (customFeatureConfig.systemd.services.wireplumber.environment ? ALSA_CONFIG_UCM2);
     }
@@ -170,10 +170,10 @@ let
         builtins.attrNames legacy.nixosModules == builtins.attrNames self.nixosModules
         &&
           builtins.attrNames (legacy.packages { inherit pkgs; }) == [
+            "apple-t2-alsa-ucm"
             "extract-t2-firmware"
             "t2-dsp"
             "t2-touchid"
-            "t2bce-audio-alsa-ucm"
           ];
     }
     {
@@ -196,7 +196,7 @@ let
 in
 {
   t2-dsp = pkgs.t2-dsp;
-  t2bce-audio-alsa-ucm = pkgs.t2bce-audio-alsa-ucm;
+  apple-t2-alsa-ucm = pkgs.apple-t2-alsa-ucm;
   t2-touchid = pkgs.t2-touchid;
   extract-t2-firmware = pkgs.extract-t2-firmware;
   tiny-dfr = pkgs.tiny-dfr;
@@ -375,9 +375,9 @@ in
       # 1. Verify udev rules syntax using systemd's udevadm verify
       auto.succeed("udevadm verify /etc/udev/rules.d/89-t2-dsp.rules /etc/udev/rules.d/90-t2-services-ncm.rules /etc/udev/rules.d/99-local.rules")
 
-      # 2. Verify all 17 out-of-tree modules exist under /updates and modinfo resolves them
+      # 2. Verify all 16 out-of-tree modules exist under /updates and modinfo resolves them
       kmods = [
-          "t2bce_core", "t2bce_dma", "t2bce_vhci", "t2bce_audio",
+          "apple-t2-bridge", "apple-t2-vhci-hcd", "snd-apple-t2",
           "t2hid", "t2smc", "t2gmux", "t2bdrm",
           "t2touchbar_bl", "t2touchbar_kbd",
           "t2_precision_trackpad", "t2_trackpad_actuator",
