@@ -45,7 +45,7 @@ Works out of the box on **MacBook Pro (13", 15", 16")**, **MacBook Air**, **Mac 
   - Supports `"hybrid"` (Intel primary + AMD D3cold 0W idle + `DRI_PRIME=1` offload), `"discrete"`, and `"integrated"` modes via `t2gmux` (`boot_gpu`), initrd module selection, and GPU-scoped PCI runtime PM udev rules.
 - **SMC Telemetry, Fans, Battery & Input**:
   - `t2smc` provides `hwmon` temperature/current/voltage/power sensors, manual fan control (`fanN_target`), battery charge limit (`CHLS` via standard `charge_control_end_threshold`, automatically clearing legacy `BCLM` caps), RTC, and watchdog.
-  - Modular `t2bce_stack` (`t2bce_core`, `t2bce_dma`, `t2bce_vhci`, `t2bce_audio`, optional `t2bce_ave` V4L2 encoder), `t2_precision_trackpad` with Force Touch haptics (`t2_trackpad_actuator`), `t2sbs`/`t2mfi_fastcharge` battery stack, and optional Butterfly keyboard debounce (`t2hid.debounce_ms`).
+  - Unified `apple-t2-bridge` stack (`apple-t2-bridge`, `apple-t2-vhci-hcd`, `snd-apple-t2`, optional `t2-ave` V4L2 encoder), `t2_precision_trackpad` with Force Touch haptics (`t2_trackpad_actuator`), `t2sbs`/`t2mfi_fastcharge` battery stack, and optional Butterfly keyboard debounce (`t2hid.debounce_ms`).
 - **Touch ID Biometrics (Apple Secure Enclave bridge)**:
   - `t2-touchid` daemon bridges macOS-enrolled fingerprints over the internal T2 CDC-NCM Ethernet bridge (`05ac:8233`, automatically configured via udev and excluded from NetworkManager) to `fprintd` and PAM.
   - Configurable `bindUser` and `macOsUid` mapping for GDM/SDDM/lockscreen unlock and `sudo`.
@@ -59,7 +59,7 @@ Works out of the box on **MacBook Pro (13", 15", 16")**, **MacBook Air**, **Mac 
 | **Wi-Fi & Bluetooth** | ❌ Missing firmware | ⚠️ Manual extraction required | ✅ **Automatic download out-of-the-box** + pre-baked in Live ISOs |
 | **Audio & Speakers** | ❌ No audio | ⚠️ Raw PCM (danger of blowing tweeters) | ✅ **Automatic DSP detection** + calibrated speaker protection |
 | **Touch Bar Display** | ❌ Blank / default ESC row | ⚠️ May crash on dGPU/AMD backlight | ✅ **Universal**: patched `tiny-dfr` with fallback across all T2 Macs |
-| **Keyboard & Trackpad** | ❌ Unusable | ⚠️ Monolithic `apple-bce` | ✅ Modular `t2bce_stack` + native Force Touch haptics |
+| **Keyboard & Trackpad** | ❌ Unusable | ⚠️ Monolithic `apple-bce` | ✅ Unified `apple-t2-bridge` + native Force Touch haptics |
 | **Hybrid GPU (15" & 16")** | ❌ dGPU stuck on (25W+ drain) | ⚠️ Discrete only or broken sleep | ✅ **D3cold (0W) runtime PM** with Intel primary + `DRI_PRIME=1` |
 | **Touch ID** | ❌ Unsupported | ❌ Unsupported | ✅ **Integrated**: Secure Enclave (SEP) bridge to `fprintd` & PAM |
 
@@ -168,7 +168,7 @@ In your `configuration.nix`:
     # dsp.model = "auto";              # "auto" or profile like "16_1", "imac20_1"
     # touchbar.enable = true;
     # battery.enable = true;           # Disable automatically on desktop T2 Macs
-    # ave.enable = false;              # T2 Video Encoder V4L2 driver (t2bce_ave)
+    # ave.enable = false;              # T2 Video Encoder V4L2 driver (t2-ave)
     # keyboard.debounceMs = 40;        # Optional debounce for Butterfly keyboards
 
     # Broadcom Wi-Fi & Bluetooth Firmware (pinned GitHub release by default)
@@ -258,7 +258,7 @@ After booting into your installed system:
   HWMON="$(dirname "$(grep -l '^t2smc$' /sys/class/hwmon/hwmon*/name)")"
   cat "$HWMON"/fan*_input
   ```
-- **Test Touch ID**:
+- **Test Touch ID (after enrolling to macOS)**:
   ```bash
   fprintd-enroll
   fprintd-verify
@@ -270,3 +270,14 @@ After booting into your installed system:
 
 - Kernel modules & drivers: GPL-2.0.
 - DSP profiles, configurations, and tools: GPL-3.0-or-later.
+
+---
+
+## Thanks
+
+This project builds upon the work of many contributors and upstream projects across the Apple T2 Linux and NixOS communities:
+
+- **[KaiT2en](https://github.com/kaiT2en/KaiT2en-Fedora) & André Eikmeyer** — For the modular Apple T2 kernel driver stack, `t2smc` ([t2-fancontrol](https://github.com/deqrocks/t2-fancontrol)), `t2-touchid`, calibrated speaker DSP profiles, and wireless / GPU runtime power-management kernel patches.
+- **lemmyg** — For the pioneering [t2-apple-audio-dsp](https://github.com/lemmyg/t2-apple-audio-dsp) PipeWire DSP graphs that the T2 audio DSP module started from.
+- **sharpenedblade** — For the udev / WirePlumber runtime DSP model-selection approach.
+- **[t2linux](https://t2linux.org)** — For foundational Apple T2 Linux reverse-engineering, community documentation, and `linux-t2-patches` (`macsmc` / `applesmc`) groundwork.
