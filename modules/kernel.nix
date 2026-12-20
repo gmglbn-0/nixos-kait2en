@@ -85,6 +85,10 @@ let
       config.boot.kernelPackages.callPackage ../pkgs/kernel-modules {
         inherit (config.boot.kernelPackages) kernel;
       };
+
+  patchedModules = config.boot.kernelPackages.callPackage ../pkgs/patched-modules {
+    inherit (config.boot.kernelPackages) kernel;
+  };
 in
 {
   imports = [
@@ -141,13 +145,7 @@ in
     # Ensure redistributable firmware (i915 GuC/HuC, AMDGPU, etc.) is available
     hardware.enableRedistributableFirmware = lib.mkDefault true;
 
-    # Kernel patches
-    boot.kernelPatches = lib.mkMerge [
-      (lib.mkIf (cfg.kernelPatches.enable && cfg.kernelPatches.gpuRuntimePm) gpuRuntimePmPatches)
-      (lib.mkIf (cfg.kernelPatches.enable && cfg.kernelPatches.wireless) wirelessPatches)
-    ];
-
-    # Out-of-tree kernel modules
+    # Out-of-tree kernel modules (including patched in-tree drivers to avoid full kernel rebuilds)
     boot.extraModulePackages = [
       kmods.apple-t2-bridge
       kmods.t2smc
@@ -163,6 +161,11 @@ in
     ++ lib.optionals cfg.battery.enable [
       kmods.t2sbs
       kmods.t2mfi_fastcharge
+    ]
+    ++ lib.optional (cfg.kernelPatches.enable && cfg.kernelPatches.gpuRuntimePm) patchedModules.amdgpu
+    ++ lib.optionals (cfg.kernelPatches.enable && cfg.kernelPatches.wireless) [
+      patchedModules.brcmfmac
+      patchedModules.btbcm
     ];
 
     # Early initrd modules for keyboard, storage, battery charge limit, RTC, and graphics

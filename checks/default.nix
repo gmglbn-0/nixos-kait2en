@@ -157,7 +157,10 @@ let
     {
       name = "iso-minimal-patches-enabled-touchid-disabled";
       ok =
-        (builtins.length minIso.boot.kernelPatches == 15)
+        (minIso.boot.kernelPatches == [ ])
+        && (builtins.any (p: p.pname or "" == "kait2en-patched-amdgpu") minIso.boot.extraModulePackages)
+        && (builtins.any (p: p.pname or "" == "kait2en-patched-brcmfmac") minIso.boot.extraModulePackages)
+        && (builtins.any (p: p.pname or "" == "kait2en-patched-btbcm") minIso.boot.extraModulePackages)
         && (!minIso.hardware.apple-t2.touchid.enable)
         && (!minIso.services.fprintd.enable);
     }

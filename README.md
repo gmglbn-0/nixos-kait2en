@@ -67,7 +67,7 @@ Works out of the box on **MacBook Pro (13", 15", 16")**, **MacBook Air**, **Mac 
 
 ## Live Installation ISOs
 
-Ready-to-use NixOS live installer ISOs matching the official NixOS format, pre-loaded with the KaiT2en-patched kernel (`kernelPatches.enable = true`), T2 kernel modules, Wi-Fi/Bluetooth firmware, and DSP configs (with Touch ID disabled by default on the installer so `sudo` prompts never stall):
+Ready-to-use NixOS live installer ISOs matching the official NixOS format, pre-loaded with the stock NixOS kernel + out-of-tree KaiT2en-patched modules (`kernelPatches.enable = true`), T2 kernel modules, Wi-Fi/Bluetooth firmware, and DSP configs (with Touch ID disabled by default on the installer so `sudo` prompts never stall):
 
 - **`iso-full`**: Graphical live installer with the **Calamares GUI installer** and desktop picker (**GNOME** & **KDE Plasma 6**).
 - **`iso-minimal`**: Minimal command-line installer.
