@@ -15,11 +15,12 @@ let
       patches ? [ ],
       targets ? [ "modules" ],
       extraMakeFlags ? [ ],
+      postPatch ? "",
       installPhase ? null,
       description ? "Patched in-tree kernel module (${pname})",
     }:
     stdenv.mkDerivation {
-      inherit pname patches;
+      inherit pname patches postPatch;
       version = kernel.version;
       src = kernel.src;
 
@@ -97,6 +98,12 @@ in
     pname = "kait2en-patched-amdgpu";
     subdir = "drivers/gpu/drm/amd/amdgpu";
     patches = gpuRuntimePmPatches;
+    postPatch = ''
+      substituteInPlace drivers/gpu/drm/amd/amdgpu/amdgpu_trace.h \
+        --replace-fail \
+          '#define TRACE_INCLUDE_PATH ../../drivers/gpu/drm/amd/amdgpu' \
+          '#define TRACE_INCLUDE_PATH .'
+    '';
     description = "Patched amdgpu kernel module with Apple GMUX runtime PM support";
   };
 
