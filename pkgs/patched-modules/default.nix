@@ -15,6 +15,7 @@ let
       patches ? [ ],
       targets ? [ "modules" ],
       extraMakeFlags ? [ ],
+      installPhase ? null,
       description ? "Patched in-tree kernel module (${pname})",
     }:
     stdenv.mkDerivation {
@@ -45,16 +46,20 @@ let
         runHook postBuild
       '';
 
-      installPhase = ''
-        runHook preInstall
-        make -C ${kernelBuild} M="$PWD/${subdir}" \
-          DEPMOD=true \
-          INSTALL_MOD_PATH="${placeholder "out"}" \
-          INSTALL_MOD_DIR=extra \
-          "''${makeFlags[@]}" \
-          modules_install
-        runHook postInstall
-      '';
+      installPhase =
+        if installPhase != null then
+          installPhase
+        else
+          ''
+            runHook preInstall
+            make -C ${kernelBuild} M="$PWD/${subdir}" \
+              DEPMOD=true \
+              INSTALL_MOD_PATH="${placeholder "out"}" \
+              INSTALL_MOD_DIR=extra \
+              "''${makeFlags[@]}" \
+              modules_install
+            runHook postInstall
+          '';
 
       meta = {
         inherit description;
@@ -107,6 +112,12 @@ in
     subdir = "drivers/bluetooth";
     patches = btbcmPatches;
     targets = [ "btbcm.ko" ];
+    installPhase = ''
+      runHook preInstall
+      install -D -m 0644 drivers/bluetooth/btbcm.ko \
+        "$out/lib/modules/${kernel.modDirVersion}/extra/btbcm.ko"
+      runHook postInstall
+    '';
     description = "Patched btbcm kernel module for Apple Broadcom Bluetooth";
   };
 }
