@@ -20,7 +20,12 @@ let
       description ? "Patched in-tree kernel module (${pname})",
     }:
     stdenv.mkDerivation {
-      inherit pname patches postPatch postBuild;
+      inherit
+        pname
+        patches
+        postPatch
+        postBuild
+        ;
       version = kernel.version;
       src = kernel.src;
 
@@ -72,11 +77,12 @@ let
     ../../src/patches/gpu-runtime-pm/0005-drm-amd-display-refuse-DP-AUX-while-GMUX-keeps-the-GPU-off.patch
     ../../src/patches/gpu-runtime-pm/0006-drm-amdgpu-skip-AC-DC-notification-while-the-GPU-is-runtime-suspended.patch
     ../../src/patches/gpu-runtime-pm/0007-drm-amd-display-skip-panel-power-savings-on-eDP-links-without-a-panel.patch
-    ../../src/patches/gpu-runtime-pm/0008-drm-amd-pm-use-the-VBIOS-trained-UCLK-levels-on-the-MacBookPro16-1.patch
     ../../src/patches/gpu-runtime-pm/0009-drm-amd-pm-let-Apple-Navi-boards-lower-the-power-limit-to-40-percent.patch
     ../../src/patches/gpu-runtime-pm/0011-drm-amd-pm-remove-UMC-CDR-workaround-for-Apple-systems.patch
     ../../src/patches/gpu-runtime-pm/0012-drm-amd-display-avoid-MPC-pipe-split-on-the-MacBookPro16-1.patch
-  ];
+  ]
+  # 0008-drm-amd-pm-use-the-VBIOS-trained-UCLK-levels-on-the-MacBookPro16-1 was upstreamed in Linux 7.4
+  ++ lib.optional (lib.versionOlder kernel.version "7.4") ../../src/patches/gpu-runtime-pm/0008-drm-amd-pm-use-the-VBIOS-trained-UCLK-levels-on-the-MacBookPro16-1.patch;
 
   brcmfmacPatches = [
     ../../src/patches/wireless/0001-wifi-brcmfmac-disable-TX-beamforming-on-BCM4364.patch
