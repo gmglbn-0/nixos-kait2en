@@ -10,6 +10,7 @@
 #include <linux/power_supply.h>
 #include <linux/slab.h>
 #include <linux/usb.h>
+#include <linux/version.h>
 
 MODULE_AUTHOR("Bastien Nocera <hadess@hadess.net>");
 MODULE_AUTHOR("kait2en");
@@ -247,7 +248,11 @@ static struct usb_device_driver mfi_fc_driver = {
 
 static int __init mfi_fc_driver_init(void)
 {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
+	return usb_register_device_driver(&mfi_fc_driver);
+#else
 	return usb_register_device_driver(&mfi_fc_driver, THIS_MODULE);
+#endif
 }
 
 static void __exit mfi_fc_driver_exit(void)
